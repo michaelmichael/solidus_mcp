@@ -400,6 +400,11 @@ The response contains `variant_id`, `product_id`, `changed`,
 `option_value_id`, `option_value_name` and `option_value_presentation`.
 `get_product_variants` also includes `option_values` with this representation;
 it fails closed if any assigned value or type is outside the caller's read scope.
+Each item includes `weight`, `height`, `width`, `depth` and `cost_price` as
+decimal strings (or `null` when unset), plus the variant's stored `track_inventory`
+flag. Fields denied by attribute-level read permissions are omitted. Because the
+listing now exposes cost, grant `get_product_variants_with_cost` to the intended
+connections; the tool name and `mcp:read` scope are unchanged.
 
 Enable the dedicated `set_variant_option_values` permission and `mcp:write`.
 The caller needs product/variant update access (including the variant's

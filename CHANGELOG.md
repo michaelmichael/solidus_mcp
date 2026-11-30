@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `get_product_variants` returns per-SKU measurements, cost price and inventory
+  tracking. Re-grant the listing to trusted connections using the new
+  `get_product_variants_with_cost` permission; old grants do not expose cost.
 - Add `set_variant_option_values` to replace an existing non-master variant's
   complete option assignment with scoped authorization, atomic validation,
   duplicate-combination checks and product locking. Return previous/resulting
