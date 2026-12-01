@@ -17,18 +17,40 @@ module SolidusMcp
                      meta_description: {type: "string", maxLength: 1000},
                      meta_keywords: {type: "string", maxLength: 1000}}
 
+      def self.registration
+        data = super
+        data[:input_schema][:properties]["changes"][:properties].merge!(
+          SolidusMcp.configuration.writable_resource_schema(:product)
+        )
+        data
+      end
+
       protected
 
       def call(product_id:, changes:)
         product = policy.scope(Spree::Product, :update).find(product_id)
         product.with_lock do
           authorize!
-          policy.authorize_record!(:update, product)
+          attributes = changes.keys.map(&:to_sym)
+          extensions = SolidusMcp.configuration.resource_attributes(:product)
+          attributes.each do |attribute|
+            next unless extensions.key?(attribute)
+            raise ToolError, "Attribute is not writable" unless extensions.fetch(attribute)[:writable]
+            SolidusMcp.configuration.validate_resource_attribute!(:product, product, attribute)
+          end
+          authorize_attributes!(product, attributes)
           product.assign_attributes(changes)
-          policy.authorize_record!(:update, product)
+          authorize_attributes!(product, attributes)
           product.save!
         end
         {product_id: product.id, updated: true}
+      end
+
+      private
+
+      def authorize_attributes!(product, attributes)
+        policy.authorize_record!(:update, product)
+        attributes.each { |attribute| policy.authorize_record!(:update, product, attribute: attribute) }
       end
     end
   end
