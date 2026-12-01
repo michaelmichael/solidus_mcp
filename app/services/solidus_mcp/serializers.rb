@@ -8,11 +8,24 @@ module SolidusMcp
       @policy = policy
     end
 
-    def product(record)
+    def product(record, extensions: false)
       @policy.authorize_record!(:read, record)
-      serialize(:product, record) do
+      result = serialize(:product, record) do
         record.attributes.slice("id", "name", "slug", "description", "meta_title", "meta_description", "meta_keywords")
       end
+      return result unless extensions
+
+      SolidusMcp.configuration.resource_attributes(:product).each do |name, field|
+        # Registered names are owned by the extension contract, even if a
+        # trusted host serializer also emits them.
+        result.delete(name)
+        result.delete(name.to_s)
+        next unless field[:readable] && @policy.can?(:read, record, attribute: name)
+
+        SolidusMcp.configuration.validate_resource_attribute!(:product, record, name)
+        result[name.to_s] = record.read_attribute(name)
+      end
+      result
     end
 
     def variant(record)
