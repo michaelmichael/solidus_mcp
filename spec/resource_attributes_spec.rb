@@ -37,6 +37,16 @@ RSpec.describe "Resource attribute extensions" do
     expect(schema[:properties]).not_to have_key(:mcp_test_label)
   end
 
+  it "can rebuild a frozen registry repeatedly without mutating the base tool schema" do
+    2.times { SolidusMcp.rebuild_registry! }
+    schema = SolidusMcp::Tools::UpdateProduct.registration[:input_schema][:properties]["changes"]
+    expect(schema[:properties]).to have_key(:mcp_test_flag)
+    allow(SolidusMcp).to receive(:configuration).and_return(SolidusMcp::Configuration.new)
+    SolidusMcp.rebuild_registry!
+    schema = SolidusMcp.registry.tools.fetch("update_product").input_schema[:properties]["changes"]
+    expect(schema[:properties]).not_to have_key(:mcp_test_flag)
+  end
+
   it "reads only configured readable fields and persists both boolean values" do
     product.update!(mcp_test_label: "Visible")
     expect(execute("get_product", product_id: product.id)).to include("mcp_test_flag" => false, "mcp_test_label" => "Visible")
