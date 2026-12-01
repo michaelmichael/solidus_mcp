@@ -20,7 +20,8 @@ module SolidusMcp
       CORE_FIELDS = %i[name description meta_title meta_description meta_keywords].freeze
 
       def self.registration
-        data = super
+        # Registry entries freeze their schemas; never mutate the tool declaration.
+        data = super.deep_dup
         data[:input_schema][:properties]["changes"][:properties].merge!(
           SolidusMcp.configuration.writable_resource_schema(:product)
         )
