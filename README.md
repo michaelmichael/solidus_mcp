@@ -253,6 +253,42 @@ Run the engine migrations after your host migrations. They add the required reso
 
 Check your existing integrations before deploying changes to shared OAuth settings. If you ran `doorkeeper:install` solely for this setup, review its generated initializer and routes so you don't configure Doorkeeper twice.
 
+## Extending product attributes
+
+Host applications can expose additional scalar columns on their product model
+without registering additional tools:
+
+```ruby
+SolidusMcp.configure do |config|
+  config.extend_resource :product do
+    attribute :custom_flag, type: :boolean, readable: true, writable: true
+    attribute :custom_label, type: :string, readable: true, max_length: 120
+  end
+end
+```
+
+Declare extensions in a trusted Rails initializer and restart the application
+after changes. Supported types are `:boolean`, `:string` (string or text
+database columns; default write limit 1000 characters), and `:integer`.
+At least one of `readable` or `writable` must be explicitly enabled.
+The declarations must refer to matching scalar database columns on
+`Spree::Product`; virtual methods, associations, core fields and structural
+identifiers are not supported.
+
+`get_product` includes configured readable fields only when the caller has
+attribute-level read access. Registered names take precedence over a custom
+product serializer on this detail endpoint; search serialization is unchanged.
+`update_product` advertises configured writable fields in its existing
+`changes` schema and checks record and field authorization before and after
+assignment. Unknown fields remain rejected. No new tools or grants are added.
+
+**Review existing grants before enabling an extension.** Every connection
+already allowed to call the respective tool may access the newly declared
+fields subject to its Solidus abilities. Do not expose secrets or columns that
+control privileges, ownership or internal workflow transitions. Use explicit
+business-operation tools for those operations. After deployment, refresh
+client tool discovery to pick up the new schema.
+
 ## Built-in tools
 
 | Category | Tool | Purpose |
