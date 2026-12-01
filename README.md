@@ -253,6 +253,46 @@ Run the engine migrations after your host migrations. They add the required reso
 
 Check your existing integrations before deploying changes to shared OAuth settings. If you ran `doorkeeper:install` solely for this setup, review its generated initializer and routes so you don't configure Doorkeeper twice.
 
+## Extending product attributes
+
+Host applications can expose additional scalar columns on their product model
+without registering additional tools:
+
+```ruby
+SolidusMcp.configure do |config|
+  config.extend_resource :product do
+    attribute :custom_flag, type: :boolean, readable: true, writable: true
+    attribute :custom_label, type: :string, readable: true, max_length: 120
+  end
+end
+```
+
+Declare extensions in a trusted Rails initializer and restart the application
+after changes. Supported types are `:boolean`, `:string` (string or text
+database columns; default write limit 1000 characters), and `:integer`.
+At least one of `readable` or `writable` must be explicitly enabled.
+The declarations must refer to matching scalar database columns on
+`Spree::Product`; arrays, serialized attributes, associations, core fields and
+structural identifiers are not supported. Generated and read-only columns
+cannot be made writable. Writes target the product column, not a custom setter,
+and must fit the column's storage limits. Model validations and save callbacks
+still run.
+
+`get_product` includes configured readable fields only when the caller has
+attribute-level read access. Registered names take precedence over a custom
+product serializer on this detail endpoint; search serialization is unchanged.
+`update_product` advertises configured writable fields in its existing
+`changes` schema and checks record and field authorization before and after
+assignment. Unknown fields remain rejected. No new tools or grants are added.
+
+**Enabling a field is approval for existing tool grants.** Use this for catalog
+metadata, such as a merchandising label, only when every connection already
+granted the tool should be eligible to access that field under its Solidus
+abilities. There is no per-field connection grant or reapproval prompt. If only
+some connections should have access, leave the field out and use a separate
+tool with its own permission key. Never use an extension to change ownership,
+privileges, or workflow state. Refresh client tool discovery after deployment.
+
 ## Built-in tools
 
 | Category | Tool | Purpose |
@@ -784,7 +824,11 @@ Inside the tool, your implementation is still responsible for record access and 
 
 Connection grants are stored by permission key. If you expand what a tool can access or change—for example, adding inventory adjustments to a tool that only reads stock levels—give it a new permission key. This requires administrators to explicitly approve the expanded access.
 
-For the same reason, don't assign a removed tool's permission key to a different tool. Existing connections may still hold that grant.
+The host opt-in [product attribute extension](#extending-product-attributes)
+is an exception: the host explicitly includes those fields in its existing
+product tool grants. Installing or upgrading the gem alone exposes no new fields.
+
+Do not assign a removed tool's permission key to a different tool. Existing connections may still hold that grant.
 
 ## Troubleshooting
 
