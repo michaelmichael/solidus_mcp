@@ -13,6 +13,11 @@ SolidusMcp::Oauth.configure!
 Rails.application.config.to_prepare do
   # Customer permissions query store orders; this host only has fixture models.
   Spree::Config.roles.roles["default"].permission_sets.clear
+  unless Spree::Product.reflect_on_association(:mcp_test_owner)
+    Spree::Product.serialize :mcp_test_payload, coder: JSON
+    Spree::Product.attr_readonly :mcp_test_fixed
+    Spree::Product.belongs_to :mcp_test_owner, polymorphic: true, foreign_type: :mcp_test_owner_kind, optional: true
+  end
   if defined?(SolidusAdmin::Engine)
     SolidusAdmin::Config.authentication_method = :authenticate_test_user!
     SolidusAdmin::Config.current_user_method = :current_test_user

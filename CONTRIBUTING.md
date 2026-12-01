@@ -21,6 +21,11 @@ registration requirements. Each tool needs a unique permission; changed behavior
 that broadens an existing grant needs a new key. Do not reuse retired permission
 keys. Include negative tests for changes to authorization, inputs or serializers.
 
+The exception is [host-configured product metadata](README.md#extending-product-attributes).
+Hosts opt individual fields into the existing product tool grants; do not add
+fields by default. Use a separate permission for operations that only some
+connections should be allowed to perform.
+
 The direct migration command is `bin/rails solidus_mcp:migrate` after host
 migrations. Keep migrations immutable and safe alongside the previous release.
 Do not run down migrations automatically during deployment rollback.

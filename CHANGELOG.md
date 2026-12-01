@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Hosts can opt scalar product columns into `get_product` and `update_product`.
+  Existing grants cover the configured fields, subject to Solidus abilities;
+  no additional fields are exposed by default. Product search is unchanged.
 - `get_product_variants` returns per-SKU measurements, cost price and inventory
   tracking. Re-grant the listing to trusted connections using the new
   `get_product_variants_with_cost` permission; old grants do not expose cost.
