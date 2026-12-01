@@ -17,6 +17,8 @@ module SolidusMcp
                      meta_description: {type: "string", maxLength: 1000},
                      meta_keywords: {type: "string", maxLength: 1000}}
 
+      CORE_FIELDS = %i[name description meta_title meta_description meta_keywords].freeze
+
       def self.registration
         data = super
         data[:input_schema][:properties]["changes"][:properties].merge!(
@@ -34,8 +36,8 @@ module SolidusMcp
           attributes = changes.keys.map(&:to_sym)
           extensions = SolidusMcp.configuration.resource_attributes(:product)
           attributes.each do |attribute|
-            next unless extensions.key?(attribute)
-            raise ToolError, "Attribute is not writable" unless extensions.fetch(attribute)[:writable]
+            next if CORE_FIELDS.include?(attribute)
+            raise ToolError, "Attribute is not writable" unless extensions.dig(attribute, :writable)
             SolidusMcp.configuration.validate_resource_attribute!(:product, product, attribute)
           end
           authorize_attributes!(product, attributes)
