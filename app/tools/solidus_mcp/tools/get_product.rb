@@ -14,7 +14,7 @@ module SolidusMcp
       protected
 
       def call(product_id:)
-        serializers.product(policy.scope(Spree::Product).find(product_id))
+        serializers.product(policy.scope(Spree::Product).find(product_id), extensions: true)
       end
     end
   end
