@@ -2,7 +2,7 @@
 
 module SolidusMcp
   class ActionAudit
-    TARGET_KEYS = %w[product_id variant_id price_id order_id payment_id shipment_id
+    TARGET_KEYS = %w[product_id product_property_id property_id variant_id price_id order_id payment_id shipment_id
       taxon_id taxonomy_id option_type_id option_value_id shipping_category_id
       stock_location_id stock_item_id image_id image_ids refund_reason_id refund_id stock_movement_id].freeze
     Invocation = Struct.new(:event, :credential, :tool_name, :claimed, :status, :error_class, :result_ids, keyword_init: true)

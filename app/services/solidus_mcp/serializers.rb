@@ -28,6 +28,13 @@ module SolidusMcp
       result
     end
 
+    def product_property(row)
+      @policy.authorize_record!(:read, row)
+      %i[property_id position value].each { |field| @policy.authorize_record!(:read, row, attribute: field) }
+      @policy.authorize_record!(:read, row.property, attribute: :name)
+      {id: row.id, property_id: row.property_id, label: row.property_name, value: row.value, position: row.position}
+    end
+
     def variant(record)
       @policy.authorize_record!(:read, record.product)
       @policy.authorize_record!(:read, record)
