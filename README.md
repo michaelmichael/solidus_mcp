@@ -4,6 +4,29 @@
 
 Solidus MCP provides an MCP server for managing and administering Solidus storefronts.
 
+## A two-minute tour
+
+I built Solidus MCP to connect an AI assistant to a Solidus store, and I use it with my store's live catalog. Looking up a SKU and changing its price are different jobs. I wanted each connection to have only the tools it needs.
+
+### Look up a product by SKU
+
+Say a sample store has a variant with the SKU `SKU-1`. An MCP client with read access and permission to use `search_products` can call the tool with these arguments:
+
+```json
+{"query": "SKU-1", "limit": 5}
+```
+
+The tool searches product names and variant SKUs and returns up to five matching products the signed-in user is allowed to see. It doesn't change the catalog.
+
+New connections start with no tool grants. A call needs the right OAuth scope, permission to use that specific tool, and the user's existing Solidus permissions. Granting product search doesn't grant price changes.
+
+### Follow the code
+
+- [Product search implementation](app/tools/solidus_mcp/tools/search_products.rb): see how the tool searches by name or SKU and scopes the results.
+- [Product search spec](spec/tools/search_products_spec.rb): checks that a variant SKU returns its product, using the same `SKU-1` example.
+- [Permission specs](spec/policy_spec.rb): check that connections with no grants are denied, grants are tool-specific, and read and write scopes are independent.
+- [CI workflow](.github/workflows/ci.yml): runs the specs on Rails 7.2 and 8.0, with and without Solidus Admin.
+
 It comes with a set of built-in tools to get you started. Connected agents can look up products and orders, update pricing, and check inventory.
 
 With Solidus, customization is king, so you aren't limited to the built-in tools. You can add your own MCP tools to support your specific store and workflows.
