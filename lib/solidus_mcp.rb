@@ -19,6 +19,15 @@ module SolidusMcp
 
   class ToolError < StandardError; end
 
+  class ValueConflict < ToolError
+    attr_reader :current_value
+
+    def initialize(current_value)
+      @current_value = current_value
+      super("Value conflict: current_value is #{current_value.to_json}")
+    end
+  end
+
   class InsufficientScope < AccessDenied
     attr_reader :scopes
 
@@ -29,6 +38,7 @@ module SolidusMcp
   end
 
   BUILTIN_TOOLS = %w[SearchProducts GetProduct GetProductVariants GetVariantPrices
+    ListProductProperties UpdateProductProperty
     UpdateProduct UpdateVariantPrice BulkUpdateVariantPrices GetInventoryLevels
     SearchInventory SearchOrders GetOrder GetOrderStatus CreateProduct CreateOptionType CreateOptionValue ListOptionTypes
     ListOptionValues ListShippingCategories AddProductOptionType UpdateVariant SetVariantOptionValues ListStockLocations AdjustStock ListTaxons

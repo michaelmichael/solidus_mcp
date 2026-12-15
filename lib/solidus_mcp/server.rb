@@ -12,6 +12,9 @@ module SolidusMcp
           arguments.delete(:server_context)
           result = tool.class_name.constantize.execute(credential: credential, **arguments)
           MCP::Tool::Response.new([{type: "text", text: result.to_json}], structured_content: result)
+        rescue ValueConflict => e
+          MCP::Tool::Response.new([{type: "text", text: e.message}], error: true,
+            structured_content: {status: "conflict", current_value: e.current_value})
         rescue AccessDenied, ToolError, MCP::Tool::InputSchema::ValidationError => e
           MCP::Tool::Response.new([{type: "text", text: e.message}], error: true)
         rescue ActiveRecord::RecordNotFound

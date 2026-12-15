@@ -322,6 +322,8 @@ privileges, or workflow state. Refresh client tool discovery after deployment.
 | --- | --- | --- |
 | Products | `search_products` | Search by product name or variant SKU. |
 | Products | `get_product` | Read product descriptions and supported attributes. |
+| Products | `list_product_properties` | List existing Specs rows in display order. |
+| Products | `update_product_property` | Preview or apply an exact-value replacement on one existing Specs row. |
 | Products | `get_product_variants` | List variants, including the master variant. |
 | Products | `list_shipping_categories` | Discover shipping category IDs for product creation. |
 | Products | `list_option_types` | Discover option types, optionally by name or product. |
@@ -542,7 +544,37 @@ counts describe that adjustment, not a fresh inventory read. Keep the stock
 adjustment records: deleting them removes duplicate-request protection for their
 keys. No automatic expiry or pruning is performed.
 
-Product and price updates take effect immediately.
+Product and price updates take effect immediately unless the tool offers a preview.
+
+### Editing a product specification
+
+Grant `list_product_properties` (`mcp:read`) and `update_product_property`
+(`mcp:write`, including previews) separately. Both require Solidus read access
+to the product, product properties and shared labels. Editing also requires
+product and product-property update access, including the row's `value`.
+
+Example `tools/call` parameters (use the IDs and exact value from your store):
+
+```jsonl
+{"name":"list_product_properties","arguments":{"product_id":5}}
+{"name":"update_product_property","arguments":{"product_id":5,"product_property_id":699,"expected_value":"55 psi","value":"3 bar (43.5 psi)"}}
+{"name":"update_product_property","arguments":{"product_id":5,"product_property_id":699,"expected_value":"55 psi","value":"3 bar (43.5 psi)","dry_run":false}}
+```
+
+Find the desired `label` in `items` and pass its **`id`**, not the shared
+`property_id`. Each item includes `position` and the raw `value`. An empty
+list means no visible rows; a missing product is an error. The label is
+Solidus `property_name` (the shared property's `name`, not `presentation`).
+
+Review `status: "preview"`, `previous_value` and `proposed_value` before
+sending `dry_run: false`. Apply compares `expected_value` under a row lock
+and returns `status: "updated"`, the saved row fields and `previous_value`.
+Supply `null` only for an existing null value. A mismatch is an MCP error
+with `status: "conflict"` and `current_value`; list again and review before
+retrying. Matching all three values returns `status: "no_op"` without saving.
+Values are nonblank strings up to 255 characters, including any units.
+Neither tool edits descriptions, renames properties, creates, deletes or
+reorders rows.
 
 ### Product images and availability
 

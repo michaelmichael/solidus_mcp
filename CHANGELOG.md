@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `list_product_properties` and `update_product_property` with separate
+  grants. Preview a Specs value change by default, then apply only if the
+  existing row still has the expected value.
 - Hosts can opt scalar product columns into `get_product` and `update_product`.
   Existing grants cover the configured fields, subject to Solidus abilities;
   no additional fields are exposed by default. Product search is unchanged.

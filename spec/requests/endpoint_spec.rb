@@ -44,6 +44,32 @@ RSpec.describe "Engine MCP endpoint", type: :request do
     expect(payload.dig("result", "structuredContent", "id")).to eq(product.id)
   end
 
+  it "discovers product property tools and returns an audited conflict rather than overwriting a stale value" do
+    permissions = %w[list_product_properties update_product_property]
+    grant(application: application, user: user, permissions: permissions)
+    rpc("tools/list")
+    expect(payload.dig("result", "tools").pluck("name")).to match_array(permissions)
+
+    product = create_product
+    property = Spree::Property.create!(name: "Pressure", presentation: "Pressure")
+    row = product.product_properties.create!(property: property, value: "55 psi")
+    rpc("tools/call", {name: "list_product_properties", arguments: {product_id: product.id}})
+    item = payload.dig("result", "structuredContent", "items", 0)
+    arguments = {product_id: product.id, product_property_id: item.fetch("id"),
+                 value: "3 bar (43.5 psi)", expected_value: item.fetch("value")}
+    rpc("tools/call", {name: "update_product_property", arguments: arguments})
+    expect(payload.dig("result", "structuredContent", "status")).to eq("preview")
+
+    row.update!(value: "50 psi")
+    rpc("tools/call", {name: "update_product_property", arguments: arguments.merge(dry_run: false)})
+    expect(payload.fetch("result")).to include("isError" => true,
+      "structuredContent" => {"status" => "conflict", "current_value" => "50 psi"})
+    expect(row.reload.value).to eq("50 psi")
+    event = SolidusMcp::ActivityEvent.last
+    expect(event).to have_attributes(status: "failed", error_class: "SolidusMcp::ValueConflict")
+    expect(event.attributes.to_json).not_to include("50 psi", "55 psi", "3 bar")
+  end
+
   it "creates a draft product and returns its identity over MCP" do
     grant(application: application, user: user, permissions: ["create_product"])
     shipping = Spree::ShippingCategory.create!(name: "Default")
